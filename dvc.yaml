@@ -1,0 +1,46 @@
+# DVC Pipeline Definition
+# =======================
+# Declarative stages mirroring the Dagster asset graph.
+# Alternative execution: `dvc repro` instead of `dagster job execute`
+
+stages:
+  extract:
+    cmd: python -m odoo_pipeline --config config/default.yaml --max-entries 5000
+    deps:
+      - odoo_pipeline/assets/extraction.py
+      - odoo_pipeline/config/default.yaml
+    outs:
+      - output/odoo_dataset_v2_raw.jsonl
+
+  validate:
+    cmd: python -c "
+      from odoo_pipeline.assets.quality import QualityValidator;
+      from odoo_pipeline.definitions import load_config;
+      import json;
+      config = load_config();
+      v = QualityValidator(config);
+      entries = [json.loads(l) for l in open('output/odoo_dataset_v2_raw.jsonl')];
+      valid, report = v.validate_batch(entries);
+      print(f'Validated: {len(valid)}/{len(entries)}');
+      with open('output/validated.jsonl','w') as f:
+        for e in valid: f.write(json.dumps(e)+chr(10))
+      "
+    deps:
+      - output/odoo_dataset_v2_raw.jsonl
+      - odoo_pipeline/assets/quality.py
+    outs:
+      - output/validated.jsonl
+
+  export:
+    cmd: python -c "
+      from odoo_pipeline.ops.formatters import export_entries;
+      import json;
+      entries = [json.loads(l) for l in open('output/validated.jsonl')];
+      export_entries(entries, 'output', 'odoo_v2', ['openai_chat','alpaca'])
+      "
+    deps:
+      - output/validated.jsonl
+      - odoo_pipeline/ops/formatters.py
+    outs:
+      - output/odoo_v2_openai_chat.jsonl
+      - output/odoo_v2_alpaca.jsonl

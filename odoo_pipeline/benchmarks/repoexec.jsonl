@@ -1,0 +1,1 @@
+{"task_id": "repo_0", "solution": "def process_repository(repo_path):\n    files = os.listdir(repo_path)\n    results = []\n    for f in files:\n        if f.endswith('.py'):\n            results.append(analyze_file(f))\n    return results"}

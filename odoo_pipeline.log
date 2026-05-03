@@ -1,0 +1,723 @@
+2026-05-03 12:51:48,278 | WARNING | odoo_pipeline.definitions | Dagster not installed. Use run_pipeline() for direct execution.
+2026-05-03 12:51:48,285 | INFO | odoo_pipeline | 🔍 DRY RUN — Configuration:
+2026-05-03 12:51:48,302 | INFO | odoo_pipeline | curation:
+  categories:
+    algorithmic_logic:
+      boost: 1.6
+      max_share: 0.15
+      patterns:
+      - wizard
+      - cron_job
+      - complex_compute
+    business_logic:
+      boost: 1.3
+      max_share: 0.3
+      patterns:
+      - computed_field
+      - create_override
+      - write_override
+      - constrains
+    database_migration:
+      boost: 1.4
+      max_share: 0.1
+      patterns:
+      - sql_constraint
+      - table_alter
+    declarative_config:
+      max_share: 0.25
+      patterns:
+      - field_add
+      - view_modify
+      - menu_add
+      - action_added
+    frontend_owl:
+      boost: 1.2
+      max_share: 0.15
+      patterns:
+      - owl_component
+      - registry_add
+      - use_service
+    security_access:
+      boost: 1.5
+      max_share: 0.15
+      patterns:
+      - record_rule
+      - access_rights
+      - sudo
+  curriculum_distribution:
+    advanced: 0.3
+    expert: 0.2
+    intermediate: 0.3
+    novice: 0.2
+  reservoir:
+    capacity_per_version: 25000
+    enabled: true
+    quality_weight_exponent: 2.0
+decontamination:
+  benchmarks:
+  - fields:
+    - canonical_solution
+    - test
+    name: humaneval
+    path: benchmarks/humaneval.jsonl
+  - fields:
+    - code
+    - test_list
+    name: mbpp
+    path: benchmarks/mbpp.jsonl
+  - fields:
+    - solution
+    name: repoexec
+    path: benchmarks/repoexec.jsonl
+  enabled: true
+  ngram_order: 13
+  overlap_threshold: 0.1
+deduplication:
+  cross_version:
+    enabled: true
+  minhash:
+    enabled: true
+    jaccard_threshold: 0.7
+    num_bands: 32
+    num_permutations: 256
+    shingle_size: 7
+  semdedup:
+    batch_size: 128
+    device: auto
+    enabled: true
+    max_entries: 100000
+    model: microsoft/unixcoder-base
+    num_clusters: 50
+    similarity_threshold: 0.92
+dvc:
+  remote: local
+  remote_url: ./dvc_storage
+extraction:
+  blacklist_keywords:
+  - typo
+  - indentation
+  - whitespace
+  - lint
+  - formatting
+  - copyright
+  - license
+  - version bump
+  - update readme
+  - translation
+  - revert
+  - merge branch
+  - merge pull
+  - fix typo
+  - fix whitespace
+  - remove trailing
+  ignore_paths:
+  - /lib/
+  - /vendor/
+  - /tests/
+  - /test/
+  - /i18n/
+  - /migration/
+  - /migrations/
+  - /static/lib/
+  - /static/src/lib/
+  - __manifest__.py
+  - __init__.py
+  - __openerp__.py
+  max_commit_lines: 500
+  max_file_size: 100000
+  min_commit_message_length: 20
+  text_extensions:
+  - .py
+  - .xml
+  - .js
+  - .sql
+  - .csv
+  - .json
+  - .yml
+  - .yaml
+  - .conf
+  - .css
+  - .scss
+  - .less
+  - .rst
+  - .md
+  - .txt
+  - .sh
+  - .svg
+  version_quality_boost:
+    '14.0': 1.0
+    '15.0': 1.0
+    '16.0': 1.1
+    '17.0': 1.15
+    '18.0': 1.25
+    '19.0': 1.5
+  version_quotas:
+    '14.0': 8000
+    '15.0': 10000
+    '16.0': 12000
+    '17.0': 15000
+    '18.0': 25000
+    '19.0': 50000
+mlflow:
+  auto_log_artifacts: true
+  auto_log_metrics: true
+  experiment_name: odoo-pipeline
+  tracking_uri: mlruns
+output:
+  base_name: odoo_dataset_v2
+  directory: ./output
+  formats:
+  - openai_chat
+  - alpaca
+  - llama_instruct
+  - mistral_instruct
+pipeline:
+  name: odoo-dataset-pipeline
+  seed: 42
+  version: 2.0.0
+privacy:
+  code_aware:
+    enabled: true
+    ignore_patterns:
+    - fields.Char
+    - fields.Integer
+    - fields.Float
+    - user_id
+    - partner_id
+    - phone =
+    - email =
+    - api.depends
+  presidio:
+    enabled: true
+    entities:
+    - EMAIL_ADDRESS
+    - PHONE_NUMBER
+    - IP_ADDRESS
+    - CREDIT_CARD
+    - US_SSN
+    - CRYPTO
+    - IBAN_CODE
+    language: en
+    score_threshold: 0.7
+  replacements:
+    CREDIT_CARD: <CC_REDACTED>
+    CRYPTO: <API_KEY_REDACTED>
+    EMAIL_ADDRESS: <EMAIL_REDACTED>
+    IP_ADDRESS: <IP_REDACTED>
+    PERSON: <PERSON_REDACTED>
+    PHONE_NUMBER: <PHONE_REDACTED>
+    US_SSN: <SSN_REDACTED>
+  transformer_ner:
+    enabled: true
+    fallback_model: en_core_web_sm
+    model: microsoft/deberta-v3-base
+quality:
+  anomaly_detection:
+    enabled: true
+    iqr_multiplier: 1.5
+    method: iqr
+  json_yaml_max_chars: 5000
+  json_yaml_min_chars: 50
+  max_output_to_instruction_ratio: 100
+  max_repetitive_ngram_ratio: 0.3
+  min_alphabetic_ratio: 0.25
+  min_instruction_alpha_ratio: 0.5
+  min_instruction_words: 5
+  min_output_length: 20
+  repetition_ngram_size: 5
+repository:
+  branches:
+  - '14.0'
+  - '15.0'
+  - '16.0'
+  - '17.0'
+  - '18.0'
+  - '19.0'
+  path: local_odoo_repo
+  workers: 8
+
+2026-05-03 12:51:48,302 | INFO | odoo_pipeline | Repo: local_odoo_repo
+2026-05-03 12:51:48,302 | INFO | odoo_pipeline | Branches: ['14.0', '15.0', '16.0', '17.0', '18.0', '19.0']
+2026-05-03 12:51:48,302 | INFO | odoo_pipeline | Output: ./output
+2026-05-03 12:55:49,256 | WARNING | odoo_pipeline.definitions | Dagster not installed. Use run_pipeline() for direct execution.
+2026-05-03 12:55:49,263 | INFO | odoo_pipeline | [DRY RUN] Configuration:
+2026-05-03 12:55:49,267 | INFO | odoo_pipeline | curation:
+  categories:
+    algorithmic_logic:
+      boost: 1.6
+      max_share: 0.15
+      patterns:
+      - wizard
+      - cron_job
+      - complex_compute
+    business_logic:
+      boost: 1.3
+      max_share: 0.3
+      patterns:
+      - computed_field
+      - create_override
+      - write_override
+      - constrains
+    database_migration:
+      boost: 1.4
+      max_share: 0.1
+      patterns:
+      - sql_constraint
+      - table_alter
+    declarative_config:
+      max_share: 0.25
+      patterns:
+      - field_add
+      - view_modify
+      - menu_add
+      - action_added
+    frontend_owl:
+      boost: 1.2
+      max_share: 0.15
+      patterns:
+      - owl_component
+      - registry_add
+      - use_service
+    security_access:
+      boost: 1.5
+      max_share: 0.15
+      patterns:
+      - record_rule
+      - access_rights
+      - sudo
+  curriculum_distribution:
+    advanced: 0.3
+    expert: 0.2
+    intermediate: 0.3
+    novice: 0.2
+  reservoir:
+    capacity_per_version: 25000
+    enabled: true
+    quality_weight_exponent: 2.0
+decontamination:
+  benchmarks:
+  - fields:
+    - canonical_solution
+    - test
+    name: humaneval
+    path: benchmarks/humaneval.jsonl
+  - fields:
+    - code
+    - test_list
+    name: mbpp
+    path: benchmarks/mbpp.jsonl
+  - fields:
+    - solution
+    name: repoexec
+    path: benchmarks/repoexec.jsonl
+  enabled: true
+  ngram_order: 13
+  overlap_threshold: 0.1
+deduplication:
+  cross_version:
+    enabled: true
+  minhash:
+    enabled: true
+    jaccard_threshold: 0.7
+    num_bands: 32
+    num_permutations: 256
+    shingle_size: 7
+  semdedup:
+    batch_size: 128
+    device: auto
+    enabled: true
+    max_entries: 100000
+    model: microsoft/unixcoder-base
+    num_clusters: 50
+    similarity_threshold: 0.92
+dvc:
+  remote: local
+  remote_url: ./dvc_storage
+extraction:
+  blacklist_keywords:
+  - typo
+  - indentation
+  - whitespace
+  - lint
+  - formatting
+  - copyright
+  - license
+  - version bump
+  - update readme
+  - translation
+  - revert
+  - merge branch
+  - merge pull
+  - fix typo
+  - fix whitespace
+  - remove trailing
+  ignore_paths:
+  - /lib/
+  - /vendor/
+  - /tests/
+  - /test/
+  - /i18n/
+  - /migration/
+  - /migrations/
+  - /static/lib/
+  - /static/src/lib/
+  - __manifest__.py
+  - __init__.py
+  - __openerp__.py
+  max_commit_lines: 500
+  max_file_size: 100000
+  min_commit_message_length: 20
+  text_extensions:
+  - .py
+  - .xml
+  - .js
+  - .sql
+  - .csv
+  - .json
+  - .yml
+  - .yaml
+  - .conf
+  - .css
+  - .scss
+  - .less
+  - .rst
+  - .md
+  - .txt
+  - .sh
+  - .svg
+  version_quality_boost:
+    '14.0': 1.0
+    '15.0': 1.0
+    '16.0': 1.1
+    '17.0': 1.15
+    '18.0': 1.25
+    '19.0': 1.5
+  version_quotas:
+    '14.0': 8000
+    '15.0': 10000
+    '16.0': 12000
+    '17.0': 15000
+    '18.0': 25000
+    '19.0': 50000
+mlflow:
+  auto_log_artifacts: true
+  auto_log_metrics: true
+  experiment_name: odoo-pipeline
+  tracking_uri: mlruns
+output:
+  base_name: odoo_dataset_v2
+  directory: ./output
+  formats:
+  - openai_chat
+  - alpaca
+  - llama_instruct
+  - mistral_instruct
+pipeline:
+  name: odoo-dataset-pipeline
+  seed: 42
+  version: 2.0.0
+privacy:
+  code_aware:
+    enabled: true
+    ignore_patterns:
+    - fields.Char
+    - fields.Integer
+    - fields.Float
+    - user_id
+    - partner_id
+    - phone =
+    - email =
+    - api.depends
+  presidio:
+    enabled: true
+    entities:
+    - EMAIL_ADDRESS
+    - PHONE_NUMBER
+    - IP_ADDRESS
+    - CREDIT_CARD
+    - US_SSN
+    - CRYPTO
+    - IBAN_CODE
+    language: en
+    score_threshold: 0.7
+  replacements:
+    CREDIT_CARD: <CC_REDACTED>
+    CRYPTO: <API_KEY_REDACTED>
+    EMAIL_ADDRESS: <EMAIL_REDACTED>
+    IP_ADDRESS: <IP_REDACTED>
+    PERSON: <PERSON_REDACTED>
+    PHONE_NUMBER: <PHONE_REDACTED>
+    US_SSN: <SSN_REDACTED>
+  transformer_ner:
+    enabled: true
+    fallback_model: en_core_web_sm
+    model: microsoft/deberta-v3-base
+quality:
+  anomaly_detection:
+    enabled: true
+    iqr_multiplier: 1.5
+    method: iqr
+  json_yaml_max_chars: 5000
+  json_yaml_min_chars: 50
+  max_output_to_instruction_ratio: 100
+  max_repetitive_ngram_ratio: 0.3
+  min_alphabetic_ratio: 0.25
+  min_instruction_alpha_ratio: 0.5
+  min_instruction_words: 5
+  min_output_length: 20
+  repetition_ngram_size: 5
+repository:
+  branches:
+  - '14.0'
+  - '15.0'
+  - '16.0'
+  - '17.0'
+  - '18.0'
+  - '19.0'
+  path: local_odoo_repo
+  workers: 8
+
+2026-05-03 12:55:49,267 | INFO | odoo_pipeline | Repo: local_odoo_repo
+2026-05-03 12:55:49,267 | INFO | odoo_pipeline | Branches: ['14.0', '15.0', '16.0', '17.0', '18.0', '19.0']
+2026-05-03 12:55:49,267 | INFO | odoo_pipeline | Output: ./output
+2026-05-03 12:58:19,329 | WARNING | odoo_pipeline.definitions | Dagster not installed. Use run_pipeline() for direct execution.
+2026-05-03 12:58:19,335 | INFO | odoo_pipeline | [DRY RUN] Configuration:
+2026-05-03 12:58:19,338 | INFO | odoo_pipeline | curation:
+  categories:
+    algorithmic_logic:
+      boost: 1.6
+      max_share: 0.15
+      patterns:
+      - wizard
+      - cron_job
+      - complex_compute
+    business_logic:
+      boost: 1.3
+      max_share: 0.3
+      patterns:
+      - computed_field
+      - create_override
+      - write_override
+      - constrains
+    database_migration:
+      boost: 1.4
+      max_share: 0.1
+      patterns:
+      - sql_constraint
+      - table_alter
+    declarative_config:
+      max_share: 0.25
+      patterns:
+      - field_add
+      - view_modify
+      - menu_add
+      - action_added
+    frontend_owl:
+      boost: 1.2
+      max_share: 0.15
+      patterns:
+      - owl_component
+      - registry_add
+      - use_service
+    security_access:
+      boost: 1.5
+      max_share: 0.15
+      patterns:
+      - record_rule
+      - access_rights
+      - sudo
+  curriculum_distribution:
+    advanced: 0.3
+    expert: 0.2
+    intermediate: 0.3
+    novice: 0.2
+  reservoir:
+    capacity_per_version: 25000
+    enabled: true
+    quality_weight_exponent: 2.0
+decontamination:
+  benchmarks:
+  - fields:
+    - canonical_solution
+    - test
+    name: humaneval
+    path: benchmarks/humaneval.jsonl
+  - fields:
+    - code
+    - test_list
+    name: mbpp
+    path: benchmarks/mbpp.jsonl
+  - fields:
+    - solution
+    name: repoexec
+    path: benchmarks/repoexec.jsonl
+  enabled: true
+  ngram_order: 13
+  overlap_threshold: 0.1
+deduplication:
+  cross_version:
+    enabled: true
+  minhash:
+    enabled: true
+    jaccard_threshold: 0.7
+    num_bands: 32
+    num_permutations: 256
+    shingle_size: 7
+  semdedup:
+    batch_size: 128
+    device: auto
+    enabled: true
+    max_entries: 100000
+    model: microsoft/unixcoder-base
+    num_clusters: 50
+    similarity_threshold: 0.92
+dvc:
+  remote: local
+  remote_url: ./dvc_storage
+extraction:
+  blacklist_keywords:
+  - typo
+  - indentation
+  - whitespace
+  - lint
+  - formatting
+  - copyright
+  - license
+  - version bump
+  - update readme
+  - translation
+  - revert
+  - merge branch
+  - merge pull
+  - fix typo
+  - fix whitespace
+  - remove trailing
+  ignore_paths:
+  - /lib/
+  - /vendor/
+  - /tests/
+  - /test/
+  - /i18n/
+  - /migration/
+  - /migrations/
+  - /static/lib/
+  - /static/src/lib/
+  - __manifest__.py
+  - __init__.py
+  - __openerp__.py
+  max_commit_lines: 500
+  max_file_size: 100000
+  min_commit_message_length: 20
+  text_extensions:
+  - .py
+  - .xml
+  - .js
+  - .sql
+  - .csv
+  - .json
+  - .yml
+  - .yaml
+  - .conf
+  - .css
+  - .scss
+  - .less
+  - .rst
+  - .md
+  - .txt
+  - .sh
+  - .svg
+  version_quality_boost:
+    '14.0': 1.0
+    '15.0': 1.0
+    '16.0': 1.1
+    '17.0': 1.15
+    '18.0': 1.25
+    '19.0': 1.5
+  version_quotas:
+    '14.0': 8000
+    '15.0': 10000
+    '16.0': 12000
+    '17.0': 15000
+    '18.0': 25000
+    '19.0': 50000
+mlflow:
+  auto_log_artifacts: true
+  auto_log_metrics: true
+  experiment_name: odoo-pipeline
+  tracking_uri: mlruns
+output:
+  base_name: odoo_dataset_v2
+  directory: ./output
+  formats:
+  - openai_chat
+  - alpaca
+  - llama_instruct
+  - mistral_instruct
+pipeline:
+  name: odoo-dataset-pipeline
+  seed: 42
+  version: 2.0.0
+privacy:
+  code_aware:
+    enabled: true
+    ignore_patterns:
+    - fields.Char
+    - fields.Integer
+    - fields.Float
+    - user_id
+    - partner_id
+    - phone =
+    - email =
+    - api.depends
+  presidio:
+    enabled: true
+    entities:
+    - EMAIL_ADDRESS
+    - PHONE_NUMBER
+    - IP_ADDRESS
+    - CREDIT_CARD
+    - US_SSN
+    - CRYPTO
+    - IBAN_CODE
+    language: en
+    score_threshold: 0.7
+  replacements:
+    CREDIT_CARD: <CC_REDACTED>
+    CRYPTO: <API_KEY_REDACTED>
+    EMAIL_ADDRESS: <EMAIL_REDACTED>
+    IP_ADDRESS: <IP_REDACTED>
+    PERSON: <PERSON_REDACTED>
+    PHONE_NUMBER: <PHONE_REDACTED>
+    US_SSN: <SSN_REDACTED>
+  transformer_ner:
+    enabled: true
+    fallback_model: en_core_web_sm
+    model: microsoft/deberta-v3-base
+quality:
+  anomaly_detection:
+    enabled: true
+    iqr_multiplier: 1.5
+    method: iqr
+  json_yaml_max_chars: 5000
+  json_yaml_min_chars: 50
+  max_output_to_instruction_ratio: 100
+  max_repetitive_ngram_ratio: 0.3
+  min_alphabetic_ratio: 0.25
+  min_instruction_alpha_ratio: 0.5
+  min_instruction_words: 5
+  min_output_length: 20
+  repetition_ngram_size: 5
+repository:
+  branches:
+  - '14.0'
+  - '15.0'
+  - '16.0'
+  - '17.0'
+  - '18.0'
+  - '19.0'
+  path: local_odoo_repo
+  workers: 8
+
+2026-05-03 12:58:19,338 | INFO | odoo_pipeline | Repo: local_odoo_repo
+2026-05-03 12:58:19,338 | INFO | odoo_pipeline | Branches: ['14.0', '15.0', '16.0', '17.0', '18.0', '19.0']
+2026-05-03 12:58:19,338 | INFO | odoo_pipeline | Output: ./output

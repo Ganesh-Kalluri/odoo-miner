@@ -1,0 +1,36 @@
+Metadata-Version: 2.4
+Name: odoo-pipeline
+Version: 2.0.0
+Summary: Production-ready data-centric AI pipeline for Odoo training dataset curation
+License: MIT
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: dagster<2.0,>=1.7
+Requires-Dist: dagster-webserver<2.0,>=1.7
+Requires-Dist: pygit2<2.0,>=1.14
+Requires-Dist: dvc>=3.50
+Requires-Dist: mlflow<3.0,>=2.14
+Requires-Dist: great-expectations<1.0,>=0.18
+Requires-Dist: pydantic<3.0,>=2.7
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: datasketch<2.0,>=1.6
+Requires-Dist: sentence-transformers<3.0,>=2.7
+Requires-Dist: numpy<2.0,>=1.26
+Requires-Dist: scikit-learn<2.0,>=1.4
+Requires-Dist: presidio-analyzer<3.0,>=2.2
+Requires-Dist: presidio-anonymizer<3.0,>=2.2
+Requires-Dist: spacy<4.0,>=3.7
+Requires-Dist: transformers<5.0,>=4.40
+Requires-Dist: torch>=2.2
+Requires-Dist: tqdm>=4.66
+Provides-Extra: gpu
+Requires-Dist: torch>=2.2; extra == "gpu"
+Requires-Dist: accelerate>=0.30; extra == "gpu"
+Provides-Extra: s3
+Requires-Dist: dvc[s3]>=3.50; extra == "s3"
+Requires-Dist: boto3>=1.34; extra == "s3"
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: pytest-cov>=5.0; extra == "dev"
+Requires-Dist: ruff>=0.4; extra == "dev"
+Requires-Dist: mypy>=1.10; extra == "dev"

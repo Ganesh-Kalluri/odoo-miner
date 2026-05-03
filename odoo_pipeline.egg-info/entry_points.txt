@@ -1,0 +1,2 @@
+[console_scripts]
+odoo-pipeline = odoo_pipeline.__main__:main

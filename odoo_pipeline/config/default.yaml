@@ -1,0 +1,276 @@
+# ============================================================================
+# Odoo Pipeline — Default Configuration
+# ============================================================================
+# All parameters are overridable via environment variables or Dagster config.
+# Reference papers cited inline.
+
+pipeline:
+  name: "odoo-dataset-pipeline"
+  version: "2.0.0"
+  seed: 42  # Reproducible runs
+
+# ── Repository Settings ──
+repository:
+  path: "local_odoo_repo"
+  branches:
+    - "14.0"
+    - "15.0"
+    - "16.0"
+    - "17.0"
+    - "18.0"
+    - "19.0"
+  workers: 8  # pygit2 parallel commit parsing
+
+# ── Output Settings ──
+output:
+  directory: "./output"
+  base_name: "odoo_dataset_v2"
+  formats:
+    - "openai_chat"
+    - "alpaca"
+    - "llama_instruct"
+    - "mistral_instruct"
+
+# ── Extraction Filters ──
+extraction:
+  # Paths to ignore
+  ignore_paths:
+    - "/lib/"
+    - "/vendor/"
+    - "/tests/"
+    - "/test/"
+    - "/i18n/"
+    - "/migration/"
+    - "/migrations/"
+    - "/static/lib/"
+    - "/static/src/lib/"
+    - "__manifest__.py"
+    - "__init__.py"
+    - "__openerp__.py"
+
+  # Commit message blacklist keywords
+  blacklist_keywords:
+    - "typo"
+    - "indentation"
+    - "whitespace"
+    - "lint"
+    - "formatting"
+    - "copyright"
+    - "license"
+    - "version bump"
+    - "update readme"
+    - "translation"
+    - "revert"
+    - "merge branch"
+    - "merge pull"
+    - "fix typo"
+    - "fix whitespace"
+    - "remove trailing"
+
+  # Text-based file extensions (can be diffed meaningfully)
+  text_extensions:
+    - ".py"
+    - ".xml"
+    - ".js"
+    - ".sql"
+    - ".csv"
+    - ".json"
+    - ".yml"
+    - ".yaml"
+    - ".conf"
+    - ".css"
+    - ".scss"
+    - ".less"
+    - ".rst"
+    - ".md"
+    - ".txt"
+    - ".sh"
+    - ".svg"
+
+  min_commit_message_length: 20
+  max_commit_lines: 500
+  max_file_size: 100000
+
+  # Version quotas (boost newer versions)
+  version_quotas:
+    "14.0": 8000
+    "15.0": 10000
+    "16.0": 12000
+    "17.0": 15000
+    "18.0": 25000
+    "19.0": 50000
+
+  # Version quality boost multipliers
+  version_quality_boost:
+    "14.0": 1.0
+    "15.0": 1.0
+    "16.0": 1.1
+    "17.0": 1.15
+    "18.0": 1.25
+    "19.0": 1.5
+
+# ── Phase 3: Data Quality (Great Expectations) ──
+quality:
+  # [DeepSeek-Coder arXiv:2401.14196]
+  min_alphabetic_ratio: 0.25
+  json_yaml_min_chars: 50
+  json_yaml_max_chars: 5000
+
+  # [FineWeb arXiv:2406.17557]
+  max_repetitive_ngram_ratio: 0.30
+  repetition_ngram_size: 5
+
+  # Instruction constraints
+  min_instruction_words: 5
+  min_instruction_alpha_ratio: 0.5
+  min_output_length: 20
+  max_output_to_instruction_ratio: 100
+
+  # Anomaly detection
+  anomaly_detection:
+    enabled: true
+    method: "iqr"  # interquartile range
+    iqr_multiplier: 1.5
+
+# ── Phase 4: Deduplication ──
+deduplication:
+  # Stage 1: MinHash LSH
+  # [StarCoder2 / The Stack v2 — arXiv:2402.19173]
+  minhash:
+    enabled: true
+    num_permutations: 256
+    shingle_size: 7
+    jaccard_threshold: 0.70
+    num_bands: 32
+
+  # Stage 2: SemDeDup (Semantic Deduplication)
+  # [SemDeDup — arXiv:2303.09540]
+  semdedup:
+    enabled: true
+    model: "microsoft/unixcoder-base"
+    similarity_threshold: 0.92
+    num_clusters: 50
+    max_entries: 100000
+    batch_size: 128
+    device: "auto"  # auto-detect GPU/CPU
+
+  # Cross-version deduplication
+  cross_version:
+    enabled: true
+
+# ── Phase 5: Privacy Masking ──
+privacy:
+  # Microsoft Presidio configuration
+  presidio:
+    enabled: true
+    language: "en"
+    score_threshold: 0.7
+    entities:
+      - "EMAIL_ADDRESS"
+      - "PHONE_NUMBER"
+      - "IP_ADDRESS"
+      - "CREDIT_CARD"
+      - "US_SSN"
+      - "CRYPTO"
+      - "IBAN_CODE"
+
+  # Transformer NER augmentation
+  transformer_ner:
+    enabled: true
+    model: "microsoft/deberta-v3-base"
+    # Fallback to spaCy if transformer unavailable
+    fallback_model: "en_core_web_sm"
+
+  # Custom code-aware recognizer
+  code_aware:
+    enabled: true
+    # These patterns in code context should NOT be flagged
+    ignore_patterns:
+      - "fields.Char"
+      - "fields.Integer"
+      - "fields.Float"
+      - "user_id"
+      - "partner_id"
+      - "phone ="
+      - "email ="
+      - "api.depends"
+
+  # Replacement tokens
+  replacements:
+    EMAIL_ADDRESS: "<EMAIL_REDACTED>"
+    PHONE_NUMBER: "<PHONE_REDACTED>"
+    IP_ADDRESS: "<IP_REDACTED>"
+    CREDIT_CARD: "<CC_REDACTED>"
+    US_SSN: "<SSN_REDACTED>"
+    CRYPTO: "<API_KEY_REDACTED>"
+    PERSON: "<PERSON_REDACTED>"
+
+# ── Phase 6: Benchmark Decontamination ──
+decontamination:
+  enabled: true
+  ngram_order: 13  # High-order for precision
+  overlap_threshold: 0.10  # >10% overlap = contaminated
+  benchmarks:
+    - name: "humaneval"
+      path: "benchmarks/humaneval.jsonl"
+      fields: ["canonical_solution", "test"]
+    - name: "mbpp"
+      path: "benchmarks/mbpp.jsonl"
+      fields: ["code", "test_list"]
+    - name: "repoexec"
+      path: "benchmarks/repoexec.jsonl"
+      fields: ["solution"]
+
+# ── Phase 7: Active Curation (BIDS) ──
+curation:
+  # Task categories for balancing
+  categories:
+    declarative_config:
+      patterns: ["field_add", "view_modify", "menu_add", "action_added"]
+      max_share: 0.25
+    business_logic:
+      patterns: ["computed_field", "create_override", "write_override", "constrains"]
+      max_share: 0.30
+      boost: 1.3
+    security_access:
+      patterns: ["record_rule", "access_rights", "sudo"]
+      max_share: 0.15
+      boost: 1.5
+    frontend_owl:
+      patterns: ["owl_component", "registry_add", "use_service"]
+      max_share: 0.15
+      boost: 1.2
+    database_migration:
+      patterns: ["sql_constraint", "table_alter"]
+      max_share: 0.10
+      boost: 1.4
+    algorithmic_logic:
+      patterns: ["wizard", "cron_job", "complex_compute"]
+      max_share: 0.15
+      boost: 1.6
+
+  # Curriculum distribution target
+  curriculum_distribution:
+    novice: 0.20
+    intermediate: 0.30
+    advanced: 0.30
+    expert: 0.20
+
+  # Reservoir sampling
+  # [Phi-3 / LIMA — quality >>> quantity]
+  reservoir:
+    enabled: true
+    capacity_per_version: 25000
+    quality_weight_exponent: 2.0
+
+# ── MLflow Tracking ──
+mlflow:
+  tracking_uri: "mlruns"  # Local directory
+  experiment_name: "odoo-pipeline"
+  auto_log_metrics: true
+  auto_log_artifacts: true
+
+# ── DVC Settings ──
+dvc:
+  remote: "local"  # "s3", "gcs", or "local"
+  remote_url: "./dvc_storage"  # Override for s3://bucket/path
